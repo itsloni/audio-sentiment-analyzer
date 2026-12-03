@@ -6,7 +6,7 @@ from pathlib import Path
 import logging
 
 BASE_DIR = Path(__file__).resolve().parent
-INPUT_PATH = BASE_DIR / "spotifydown.com - Hark Now Hear.mp3"
+INPUT_PATH = BASE_DIR / "chile.wav"
 OUTPUT_DIR = BASE_DIR / "Analyzed Output"
 OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
 OUTPUT_PATH = OUTPUT_DIR / "output.txt"
@@ -24,29 +24,42 @@ analyzer = SentimentIntensityAnalyzer()
 def audio_formater(audio_path):
     if audio_path.name.endswith(".wav"):
         sound = AudioSegment.from_wav(audio_path)
+        if len(sound) <= 60000:
+            return audio_path
     elif audio_path.name.endswith(".mp3"):
         sound = AudioSegment.from_mp3(audio_path)
+        sound.export(f"{audio_path}.wav", format="wav")
+        if len(sound) <= 60000:
+            return f"{audio_path}.wav"
 
-    clip = sound[30000:60000]
-    wave_path = OUTPUT_DIR / f"30sec_{audio_path.stem}.wav"
-    clip.export(wave_path, format="wav")
-    print(wave_path)
+    if len(sound) > 60000:
+        clip = sound[:60000].set_channels(1)
+        wave_path = OUTPUT_DIR / f"60sec_{audio_path.stem}.wav"
+        clip.export(wave_path, format="wav")
     return wave_path
 
 
 def audio_analyzer(audio_full_path):
-    with sr.AudioFile(audio_full_path) as source:
+    with sr.AudioFile(str(audio_full_path)) as source:
         audio = recognizer.record(source)
     try:
         text = recognizer.recognize_google(audio)
-        if analyzer.polarity_scores(text)["compound"] > 0:
+        mood = analyzer.polarity_scores(text)["compound"]
+        if mood >= 0.05:
             with open(OUTPUT_PATH, "w") as file:
-                file.write(f"{audio_full_path.name} has generally a positive mood")
+                file.write(f"{audio_full_path.name} has generally a positive mood. 30 seconds of the lyrics are:{text}")
             logging.info(f"successfully written mood of {audio_full_path.name}")
+
+        elif mood <= -0.05:
+            with open(OUTPUT_PATH, "w") as file:
+                file.write(f"{audio_full_path.name} has generally a Negative mood. 30 seconds of the lyrics are:\n{text}")
+            logging.info(f"successfully written mood of {audio_full_path.name}")
+
         else:
             with open(OUTPUT_PATH, "w") as file:
-                file.write(f"{audio_full_path.name} has generally a Negative mood")
+                file.write(f"{audio_full_path.name} has generally a Neutral mood. 30 seconds of the lyrics are:\n{text}")
             logging.info(f"successfully written mood of {audio_full_path.name}")
+
 
     except sr.UnknownValueError:
         logging.error("This audio file does not contain any recognizable speech.")
