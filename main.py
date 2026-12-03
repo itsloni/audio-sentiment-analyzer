@@ -26,8 +26,8 @@ def audio_formater(audio_path):
 
 
 
-def audio_analyzer(audio_path):
-    with sr.AudioFile(audio_path) as source:
+def audio_analyzer(audio_full_path):
+    with sr.AudioFile(audio_full_path) as source:
         audio = recognizer.record(source)
     try:
         text = recognizer.recognize_google(audio)
@@ -42,8 +42,11 @@ def audio_analyzer(audio_path):
         print("Could not reach the speech recognition service: {e}")
 
 def main():
+    audio = audio_formater(INPUT_PATH)
+    audio_analyzer(audio)
 
-    audio_path = audio_formater(audio_path)
+if __name__ == "__main__":
+    main()
 
 
 
