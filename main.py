@@ -2,6 +2,13 @@ import nltk
 from nltk.sentiment import SentimentIntensityAnalyzer
 import speech_recognition as sr
 from pydub import AudioSegment
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+INPUT_PATH = BASE_DIR / "spotifydown.com - Hark Now Hear.mp3"
+OUTPUT_DIR = BASE_DIR / "Analyzed Output"
+OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
+OUTPUT_PATH = OUTPUT_DIR / "utput.txt"
 
 nltk.download("vader_lexicon")
 
@@ -12,11 +19,15 @@ def audio_formater(audio_path):
     if audio_path.name.endswith(".wav"):
         return audio_path.name
     elif audio_path.name.endswith(".mp3"):
+        mp3_sound = AudioSegment.from_mp3(audio_path)
+        mp3_sound.export(f"{audio_path.name}.wav", format="wav")
+        return f"{audio_path.name}.wav"
 
 
 
-def audio_analyzer():
-    with sr.AudioFile("chile.wav") as source:
+
+def audio_analyzer(audio_path):
+    with sr.AudioFile(audio_path) as source:
         audio = recognizer.record(source)
     try:
         text = recognizer.recognize_google(audio)
@@ -31,6 +42,9 @@ def audio_analyzer():
         print("Could not reach the speech recognition service: {e}")
 
 def main():
+
+    audio_path = audio_formater(audio_path)
+
 
 
 
