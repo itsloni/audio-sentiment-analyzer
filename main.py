@@ -8,7 +8,6 @@ import logging
 BASE_DIR = Path(__file__).resolve().parent
 INPUT_PATH = BASE_DIR / "chile.wav"
 OUTPUT_DIR = BASE_DIR / "Analyzed Output"
-OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
 OUTPUT_PATH = OUTPUT_DIR / "output.txt"
 
 nltk.download("vader_lexicon")
@@ -30,7 +29,7 @@ def audio_formater(audio_path):
         sound = AudioSegment.from_mp3(audio_path)
         sound.export(f"{audio_path}.wav", format="wav")
         if len(sound) <= 60000:
-            return f"{audio_path}.wav"
+            return BASE_DIR / f"{audio_path.stem}.wav"
 
     if len(sound) > 60000:
         clip = sound[:60000].set_channels(1)
@@ -47,17 +46,17 @@ def audio_analyzer(audio_full_path):
         mood = analyzer.polarity_scores(text)["compound"]
         if mood >= 0.05:
             with open(OUTPUT_PATH, "w") as file:
-                file.write(f"{audio_full_path.name} has generally a positive mood. 30 seconds of the lyrics are:{text}")
+                file.write(f"{audio_full_path.name} has generally a positive mood. 60 seconds of the lyrics are:{text}")
             logging.info(f"successfully written mood of {audio_full_path.name}")
 
         elif mood <= -0.05:
             with open(OUTPUT_PATH, "w") as file:
-                file.write(f"{audio_full_path.name} has generally a Negative mood. 30 seconds of the lyrics are:\n{text}")
+                file.write(f"{audio_full_path.name} has generally a Negative mood. 60 seconds of the lyrics are:\n{text}")
             logging.info(f"successfully written mood of {audio_full_path.name}")
 
         else:
             with open(OUTPUT_PATH, "w") as file:
-                file.write(f"{audio_full_path.name} has generally a Neutral mood. 30 seconds of the lyrics are:\n{text}")
+                file.write(f"{audio_full_path.name} has generally a Neutral mood. 60 seconds of the lyrics are:\n{text}")
             logging.info(f"successfully written mood of {audio_full_path.name}")
 
 
@@ -67,6 +66,11 @@ def audio_analyzer(audio_full_path):
         logging.error(f"Could not reach the speech recognition service: {e}")
 
 def main():
+    logging.info("Audio Sentiment Analyzer has Started......")
+    if not INPUT_PATH.is_file():
+        logging.error("File path does not exist or isn't a file.")
+        return
+    OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
     audio = audio_formater(INPUT_PATH)
     audio_analyzer(audio)
 
